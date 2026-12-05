@@ -3855,6 +3855,12 @@ static bool Package_Find(const char* json, pack_t* pack) {
     return true;
 }
 
+static bool Package_Mirror(const char* version, pack_t* pack) {
+    memset(pack, 0, sizeof(*pack));
+    SDL_strlcpy(pack->version, version, sizeof(pack->version));
+    return Files_Find(pack);
+}
+
 static bool Release_Fetch(char* out, int size) {
 #ifdef LAUNCHER_SHOT
     const char* local = SDL_getenv("LAUNCHER_JSON");
@@ -4880,12 +4886,13 @@ static int Install_Work(bool update) {
             }
         }
         if (!local) {
-            if (!update && !listed && (!Release_Fetch(jobText, sizeof(jobText)) || !Package_Find(jobText, pack))) {
+            if (!update && !listed && (!Release_Fetch(jobText, sizeof(jobText)) || !Package_Find(jobText, pack)) &&
+                !Package_Mirror(PRODUCT_VERSION, pack)) {
                 return FAIL_NET;
             }
             if (jobKind == JOB_REPAIR) {
                 SDL_snprintf(path, sizeof(path), TAG_API "%s", installedVersion);
-                if (Http_Get(path, jobText, sizeof(jobText)) && Package_Find(jobText, &packJob)) {
+                if ((Http_Get(path, jobText, sizeof(jobText)) && Package_Find(jobText, &packJob)) || Package_Mirror(installedVersion, &packJob)) {
                     pack = &packJob;
                 } else if (!pack->url[0]) {
                     return FAIL_NET;
